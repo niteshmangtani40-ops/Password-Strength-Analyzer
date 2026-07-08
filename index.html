@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <!-- ═══════════════════════════════════════════════════════
+       Password Strength Analyzer
+       Author: PSA App | Stack: HTML5, CSS3, JS, PHP, MySQL
+       ═══════════════════════════════════════════════════════ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+
+  <!-- SEO Meta -->
+  <title>Password Strength Analyzer — Cybersecurity Tool</title>
+  <meta name="description" content="Professional password strength analyzer with real-time feedback, strength scoring, entropy calculation, secure password generation, and encrypted history storage." />
+  <meta name="keywords" content="password strength, password analyzer, cybersecurity, password generator, security tool, entropy" />
+  <meta name="author" content="Password Strength Analyzer" />
+  <meta name="robots" content="index, follow" />
+
+  <!-- Open Graph -->
+  <meta property="og:title"       content="Password Strength Analyzer" />
+  <meta property="og:description" content="Real-time password strength analysis, generation, and history — built with PHP & MySQL." />
+  <meta property="og:type"        content="website" />
+
+  <!-- Security Headers (supplementary — set in PHP too) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com;" />
+  <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+
+  <!-- Favicon emoji -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Skip to content (accessibility) -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ═══════════════════════════════════════════════════════
+       ANIMATED BACKGROUND
+       ═══════════════════════════════════════════════════════ -->
+  <div class="bg-gradient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       NAVBAR
+       ═══════════════════════════════════════════════════════ -->
+  <header role="banner">
+    <nav class="navbar" aria-label="Main navigation">
+      <a href="#" class="navbar-brand" aria-label="Password Strength Analyzer home">
+        <div class="logo-icon" aria-hidden="true">🔐</div>
+        <div>
+          <span class="brand-name">PassAnalyzer</span>
+          <span class="brand-sub">Cybersecurity Tool</span>
+        </div>
+      </a>
+
+      <div class="navbar-actions">
+        <!-- DB Status -->
+        <div class="db-status" title="MySQL Database Connection Status" aria-live="polite">
+          <span id="db-dot" class="db-dot" aria-hidden="true"></span>
+          <span id="db-status-text" class="theme-label">Checking DB…</span>
+        </div>
+
+        <!-- Theme Toggle -->
+        <span id="theme-icon" class="theme-icon" title="Toggle Dark/Light Mode" aria-hidden="true">🌙</span>
+        <button
+          id="theme-toggle-btn"
+          class="theme-toggle"
+          aria-label="Toggle dark/light mode"
+          role="switch"
+          aria-checked="true"
+        ></button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MAIN CONTENT
+       ═══════════════════════════════════════════════════════ -->
+  <main id="main-content" class="main-content app-wrapper">
+
+    <!-- ── HERO ─────────────────────────────────────────── -->
+    <section class="hero" aria-label="Introduction">
+      <div class="hero-badge" role="img" aria-label="Live analysis badge">
+        <span class="live-dot" aria-hidden="true"></span>
+        &nbsp;Real-Time Password Analysis
+      </div>
+      <h1>Password Strength Analyzer</h1>
+      <p>
+        Test your passwords against industry security standards. Get instant feedback,
+        entropy calculations, and generate cryptographically secure passwords — all in one professional tool.
+      </p>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════
+         ANALYZER CARD
+         ═══════════════════════════════════════════════════ -->
+    <section id="analyzer-section" aria-label="Password Analyzer" class="mb-lg">
+      <div class="glass-card analyzer-card">
+
+        <!-- Card Header -->
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="icon" aria-hidden="true">🔍</span>
+            Password Analyzer
+          </h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btn-save-hash" class="btn btn-secondary btn-sm" title="Save password hash to database" aria-label="Save password hash securely">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-text">💾 Save Hash</span>
+            </button>
+            <button id="btn-reset" class="btn btn-danger btn-sm" aria-label="Reset analyzer">
+              🔄 Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Password Input -->
+        <div class="input-group" role="group" aria-label="Password input area">
+          <label for="password-input" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;">Enter your password</label>
+          <input
+            type="password"
+            id="password-input"
+            class="password-input"
+            placeholder="Type or paste your password here…"
+            autocomplete="new-password"
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            maxlength="128"
+            aria-label="Password to analyze"
+            aria-describedby="strength-label strength-score"
+          />
+          <div class="input-actions">
+            <button id="btn-toggle-visibility" class="icon-btn" aria-label="Show password" title="Toggle password visibility">
+              👁️
+            </button>
+            <button id="btn-copy-password" class="icon-btn" aria-label="Copy password" title="Copy password to clipboard">
+              📋
+            </button>
+          </div>
+        </div>
+
+        <!-- Reuse Warning -->
+        <div id="reuse-warning" class="reuse-warning" role="alert" aria-live="assertive">
+          <span aria-hidden="true">⚠️</span>
+          <strong>Password Reuse Detected!</strong>&nbsp;This password was saved in this session. Choose a different one.
+        </div>
+
+        <!-- Strength Display -->
+        <div class="strength-display" aria-label="Password strength meter">
+          <div class="strength-header">
+            <div class="strength-label-wrap">
+              <span id="strength-emoji" class="strength-emoji" aria-hidden="true">⬜</span>
+              <span id="strength-label" class="strength-label" aria-live="polite">Waiting…</span>
+            </div>
+            <span id="strength-score" class="strength-score" aria-live="polite">—</span>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Password strength">
+            <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+          </div>
+
+          <!-- Tick marks -->
+          <div class="progress-ticks" aria-hidden="true">
+            <div class="progress-tick"></div>
+            <div class="progress-tick"></div>
+            <div class="progress-tick"></div>
+            <div class="progress-tick"></div>
+          </div>
+        </div>
+
+        <!-- ── Two Column Layout: Checks + Stats ── -->
+        <div class="sections-grid">
+
+          <!-- Checks Grid -->
+          <div>
+            <h3 class="section-title">
+              <span aria-hidden="true">✅</span> Security Checks
+            </h3>
+            <div id="checks-grid" class="checks-grid" aria-label="Password security checks">
+              <!-- Populated by JS -->
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>8+ Characters</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>Uppercase (A–Z)</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>Lowercase (a–z)</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>Numbers (0–9)</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>Special Characters</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>No Repeated Chars</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>No Sequences</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>Not Common Password</span></div>
+              <div class="check-item"><span class="check-icon" aria-hidden="true">⬜</span><span>No Dictionary Words</span></div>
+            </div>
+          </div>
+
+          <!-- Statistics Panel -->
+          <div>
+            <h3 class="section-title">
+              <span aria-hidden="true">📊</span> Statistics
+            </h3>
+            <div class="stats-grid" aria-label="Password statistics">
+              <div class="stat-item">
+                <span class="stat-icon" aria-hidden="true">📏</span>
+                <span id="stat-length" class="stat-value" aria-live="polite">—</span>
+                <span class="stat-label">Characters</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-icon" aria-hidden="true">⚡</span>
+                <span id="stat-entropy" class="stat-value" aria-live="polite">—</span>
+                <span class="stat-label">Entropy</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-icon" aria-hidden="true">⏱️</span>
+                <span id="stat-crack-time" class="stat-value" aria-live="polite">—</span>
+                <span class="stat-label">Crack Time</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-icon" aria-hidden="true">🎲</span>
+                <span id="stat-char-pool" class="stat-value" aria-live="polite">—</span>
+                <span class="stat-label">Char Pool</span>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /sections-grid -->
+
+        <!-- Divider -->
+        <div class="divider" aria-hidden="true"></div>
+
+        <!-- Suggestions -->
+        <div>
+          <h3 class="section-title">
+            <span aria-hidden="true">💡</span> Suggestions
+          </h3>
+          <ul id="suggestions-list" class="suggestions-list" aria-label="Password improvement suggestions" aria-live="polite">
+            <li class="suggestion-item">
+              <span class="suggestion-bullet" aria-hidden="true">→</span>
+              <span>Start typing a password to see suggestions.</span>
+            </li>
+          </ul>
+        </div>
+
+      </div><!-- /glass-card -->
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════
+         PASSWORD GENERATOR CARD
+         ═══════════════════════════════════════════════════ -->
+    <section aria-label="Password Generator" class="mb-lg">
+      <div class="glass-card generator-card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="icon" aria-hidden="true">⚡</span>
+            Password Generator
+          </h2>
+        </div>
+
+        <!-- Generated Password Display -->
+        <div class="generated-password-display" aria-label="Generated password display">
+          <span id="generated-password-text" class="generated-password-text placeholder-text" aria-live="polite" aria-label="Generated password">
+            Click "Generate" to create a secure password…
+          </span>
+          <button id="btn-copy-generated" class="icon-btn" title="Copy generated password" aria-label="Copy generated password">
+            📋
+          </button>
+        </div>
+
+        <!-- Options -->
+        <div class="generator-options" role="group" aria-label="Generator options">
+          <!-- Length Slider -->
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="gen-length-slider" style="font-size:0.85rem;color:var(--text-secondary);font-weight:500;">
+                Password Length
+              </label>
+              <span id="gen-length-display" class="slider-value" aria-live="polite">16</span>
+            </div>
+            <input
+              type="range"
+              id="gen-length-slider"
+              class="range-slider"
+              min="8"
+              max="32"
+              value="16"
+              step="1"
+              aria-label="Password length"
+              aria-valuemin="8"
+              aria-valuemax="32"
+              aria-valuenow="16"
+            />
+            <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);margin-top:4px;">
+              <span>8</span><span>16</span><span>24</span><span>32</span>
+            </div>
+          </div>
+
+          <!-- Checkboxes -->
+          <label class="option-checkbox">
+            <input type="checkbox" id="gen-upper" checked aria-label="Include uppercase letters" />
+            Uppercase (A–Z)
+          </label>
+          <label class="option-checkbox">
+            <input type="checkbox" id="gen-lower" checked aria-label="Include lowercase letters" />
+            Lowercase (a–z)
+          </label>
+          <label class="option-checkbox">
+            <input type="checkbox" id="gen-numbers" checked aria-label="Include numbers" />
+            Numbers (0–9)
+          </label>
+          <label class="option-checkbox">
+            <input type="checkbox" id="gen-symbols" checked aria-label="Include symbols" />
+            Symbols (!@#$…)
+          </label>
+          <label class="option-checkbox">
+            <input type="checkbox" id="gen-no-similar" aria-label="Exclude similar characters" />
+            Exclude Similar (il1Lo0O)
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-group">
+          <button id="btn-generate" class="btn btn-primary" aria-label="Generate new password">
+            ⚡ Generate Password
+          </button>
+          <button id="btn-use-generated" class="btn btn-secondary" aria-label="Use generated password in analyzer">
+            🔍 Use in Analyzer
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════
+         SECURITY TIPS
+         ═══════════════════════════════════════════════════ -->
+    <section aria-label="Security Tips" class="mb-lg">
+      <div class="glass-card">
+        <div class="card-header">
+          <h2 class="card-title">
+            <span class="icon" aria-hidden="true">🛡️</span>
+            Security Tips
+          </h2>
+        </div>
+
+        <div class="tips-grid" role="list">
+          <article class="tip-card" role="listitem">
+            <span class="tip-icon" aria-hidden="true">🔑</span>
+            <h3 class="tip-title">Use a Password Manager</h3>
+            <p class="tip-body">Store unique passwords for every account using a trusted manager like Bitwarden, 1Password, or KeePass.</p>
+          </article>
+          <article class="tip-card" role="listitem">
+            <span class="tip-icon" aria-hidden="true">📏</span>
+            <h3 class="tip-title">Length Over Complexity</h3>
+            <p class="tip-body">A 16-character password beats a complex 8-character one. Aim for 12–20+ characters for maximum security.</p>
+          </article>
+          <article class="tip-card" role="listitem">
+            <span class="tip-icon" aria-hidden="true">🔄</span>
+            <h3 class="tip-title">Never Reuse Passwords</h3>
+            <p class="tip-body">Each account should have a unique password. A single breach won't compromise your other accounts.</p>
+          </article>
+          <article class="tip-card" role="listitem">
+            <span class="tip-icon" aria-hidden="true">📱</span>
+            <h3 class="tip-title">Enable 2FA</h3>
+            <p class="tip-body">Two-factor authentication adds a critical second layer. Use an authenticator app instead of SMS when possible.</p>
+          </article>
+          <article class="tip-card" role="listitem">
+            <span class="tip-icon" aria-hidden="true">🕵️</span>
+            <h3 class="tip-title">Check for Breaches</h3>
+            <p class="tip-body">Regularly check haveibeenpwned.com to see if your email or passwords have appeared in known data breaches.</p>
+          </article>
+          <article class="tip-card" role="listitem">
+            <span class="tip-icon" aria-hidden="true">🚫</span>
+            <h3 class="tip-title">Avoid Personal Info</h3>
+            <p class="tip-body">Never use names, birthdays, phone numbers, or dictionary words. They're the first things attackers try.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════
+         PASSWORD HISTORY CARD (DB-backed)
+         ═══════════════════════════════════════════════════ -->
+    <section id="history-card" class="glass-card mb-lg" aria-label="Password History" role="region">
+      <div class="card-header">
+        <h2 class="card-title">
+          <span class="icon" aria-hidden="true">📜</span>
+          Password History
+          <span style="font-size:0.72rem;color:var(--text-muted);font-weight:400;">(hashes only — no plaintext)</span>
+        </h2>
+        <div class="btn-group">
+          <button id="btn-load-history" class="btn btn-secondary btn-sm" aria-label="Refresh history">
+            🔄 Refresh
+          </button>
+          <button id="btn-clear-history" class="btn btn-danger btn-sm" aria-label="Clear all history">
+            🗑️ Clear All
+          </button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="history-table-wrap" role="region" aria-label="Password history table">
+        <table class="history-table" aria-describedby="history-caption">
+          <caption id="history-caption" style="display:none;">Password analysis history — shows hashed records only</caption>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Strength</th>
+              <th scope="col">Score</th>
+              <th scope="col">Entropy</th>
+              <th scope="col">Length</th>
+              <th scope="col">Analyzed At</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+
+        <div id="history-empty" class="history-empty" role="status" aria-live="polite">
+          <span class="empty-icon" aria-hidden="true">📋</span>
+          <p class="empty-text">Click "Refresh" to load history. You need XAMPP running with the database imported.</p>
+        </div>
+      </div>
+
+      <!-- Privacy note -->
+      <p class="text-sm text-muted mt-md" style="display:flex;align-items:center;gap:6px;">
+        <span aria-hidden="true">🔒</span>
+        <span>Only bcrypt hashes are stored — your actual passwords are <strong>never</strong> saved. History auto-clears after 30 days.</span>
+      </p>
+    </section>
+
+  </main><!-- /main -->
+
+  <!-- ═══════════════════════════════════════════════════════
+       FOOTER
+       ═══════════════════════════════════════════════════════ -->
+  <footer class="footer" role="contentinfo">
+    <p>
+      🔐 <strong>Password Strength Analyzer</strong> &mdash; Built with HTML5, CSS3, JavaScript, PHP &amp; MySQL &mdash; XAMPP Compatible
+    </p>
+    <p style="margin-top:6px;">
+      ⚠️ &nbsp;Never enter real passwords into any online tool. This analyzer is intended for educational and internship demonstration purposes.
+    </p>
+    <p style="margin-top:6px;opacity:0.6;">&copy; 2026 Password Strength Analyzer. All rights reserved.</p>
+  </footer>
+
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>
